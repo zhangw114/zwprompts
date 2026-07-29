@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROMPTX — AI 提示词工坊</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@font-face{font-family:'JetBrains';src:local('Consolas'),local('Courier New'),monospace}
+:root{--bg:#0a0a0f;--card:#111118;--border:#1e1e2e;--accent:#00f0ff;--accent2:#7c3aed;--accent3:#10b981;--text:#c8c8d4;--dim:#6b6b80;--glow:0 0 20px rgba(0,240,255,.15)}
+.bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* particles canvas */
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* header */
+header{position:relative;z-index:1;padding:40px 20px 20px;text-align:center;border-bottom:1px solid var(--border)}
+.logo{font-size:clamp(28px,5vw,52px);font-weight:800;letter-spacing:4px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:var(--glow)}
+.logo span{color:var(--accent);-webkit-text-fill-color:var(--accent)}
+.subtitle{color:var(--dim);font-size:14px;letter-spacing:6px;text-transform:uppercase;margin-top:4px;font-family:'JetBrains',monospace}
+
+/* hero illustration */
+.hero{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:0 20px;pointer-events:none}
+.hero-svg{width:100%;height:auto;display:block}
+
+/* controls */
+.controls{position:relative;z-index:1;max-width:1200px;margin:24px auto 0;padding:0 20px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.search-wrap{flex:1;min-width:240px;max-width:480px;position:relative}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:var(--dim);pointer-events:none}
+.search-wrap input{width:100%;padding:12px 16px 12px 44px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:14px;outline:none;transition:.2s}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:var(--glow)}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--dim);font-size:13px;cursor:pointer;transition:.2s;font-family:inherit}
+.filters button:hover{border-color:var(--accent);color:var(--accent)}
+.filters button.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.counter{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:13px;margin-top:16px;font-family:'JetBrains',monospace}
+
+/* grid */
+.grid{position:relative;z-index:1;max-width:1200px;margin:20px auto 60px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;transition:.3s;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:.3s}
+.card:hover::before{opacity:1}
+.card:hover{border-color:rgba(0,240,255,.3);transform:translateY(-2px);box-shadow:var(--glow)}
+.card-art{width:100%;height:52px;margin:-8px 0 6px;display:block;border-radius:6px;background:rgba(255,255,255,.02)}
+.card .tag{display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;width:fit-content;font-family:'JetBrains',monospace}
+.tag-writing{background:rgba(0,240,255,.12);color:var(--accent)}
+.tag-coding{background:rgba(124,58,237,.12);color:var(--accent2)}
+.tag-business{background:rgba(16,185,129,.12);color:var(--accent3)}
+.tag-marketing{background:rgba(251,191,36,.12);color:#fbbf24}
+.tag-learning{background:rgba(239,68,68,.12);color:#ef4444}
+.tag-creative{background:rgba(236,72,153,.12);color:#ec4899}
+.tag-productivity{background:rgba(168,85,247,.12);color:#a855f7}
+.tag-roleplay{background:rgba(255,159,28,.12);color:#ff9f1c}
+.card h3{font-size:15px;font-weight:600;color:#fff;margin-bottom:8px;line-height:1.4}
+.card p{font-size:13px;color:var(--dim);flex:1;margin-bottom:14px;line-height:1.7}
+.card .meta{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);font-family:'JetBrains',monospace}
+.card .copy-btn{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--accent);cursor:pointer;font-size:12px;transition:.2s;font-family:inherit}
+.card .copy-btn:hover{background:var(--accent);color:#000;border-color:var(--accent)}
+.card .copied{background:var(--accent3);color:#000;border-color:var(--accent3)}
+
+/* toast */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);color:#000;padding:12px 28px;border-radius:8px;font-size:14px;font-weight:600;opacity:0;transition:.4s;z-index:100;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* empty */
+.empty{position:relative;z-index:1;text-align:center;padding:60px 20px;color:var(--dim)}
+.empty-svg{width:80px;height:auto;margin-bottom:12px;opacity:.5}
+.empty p{font-size:15px;margin-bottom:4px}
+.empty-hint{font-size:12px;color:var(--dim);opacity:.5}
+
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr}
+  header{padding:24px 16px 16px}
+  .controls{flex-direction:column;align-items:stretch}
+  .filters{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+<div class="bg-grid"></div>
+
+<header>
+  <div class="logo">PROMPTX</div>
+  <div class="subtitle">AI 提示词工坊 · 为 DeepSeek 深度优化 · 精选真实 Prompt</div>
+</header>
+
+<!-- hero illustration -->
+<div class="hero">
+  <svg class="hero-svg" viewBox="0 0 800 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00f0ff" stop-opacity=".25"/><stop offset="100%" stop-color="#7c3aed" stop-opacity=".05"/></linearGradient>
+      <linearGradient id="hg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00f0ff" stop-opacity=".08"/><stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>
+      <linearGradient id="hg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity=".15"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient>
+    </defs>
+    <!-- background glow -->
+    <ellipse cx="400" cy="90" rx="320" ry="60" fill="url(#hg1)"/>
+    <!-- circuit traces -->
+    <path d="M50 150 L50 110 L120 110 L120 70 L180 70 M180 70 L180 130 L260 130 L260 90 L320 90 M320 90 L320 50 L400 50 L400 90 M400 90 L400 130 L480 130 L480 70 L540 70 M540 70 L540 110 L620 110 L620 50 L700 50 M700 50 L700 130 L750 130 L750 150" stroke="url(#hg2)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- nodes -->
+    <circle cx="120" cy="70" r="3" fill="#00f0ff" opacity=".6"/><circle cx="180" cy="70" r="4" fill="#00f0ff" opacity=".8"/>
+    <circle cx="260" cy="90" r="3" fill="#7c3aed" opacity=".6"/><circle cx="320" cy="90" r="4" fill="#7c3aed" opacity=".8"/>
+    <circle cx="400" cy="50" r="5" fill="#00f0ff" opacity=".9"/><circle cx="400" cy="50" r="10" fill="#00f0ff" opacity=".15"/>
+    <circle cx="480" cy="70" r="3" fill="#10b981" opacity=".6"/><circle cx="540" cy="70" r="4" fill="#10b981" opacity=".8"/>
+    <circle cx="620" cy="50" r="3" fill="#00f0ff" opacity=".6"/><circle cx="700" cy="50" r="4" fill="#00f0ff" opacity=".8"/>
+    <!-- data flow dots -->
+    <circle cx="180" cy="100" r="1.5" fill="#00f0ff" opacity="0"><animate attributeName="cx" values="180;120;180" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cy="110" r="1.5" fill="#7c3aed" opacity="0"><animate attributeName="cx" values="260;320;260" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cy="80" r="1.5" fill="#00f0ff" opacity="0"><animate attributeName="cx" values="400;480;400" dur="3.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="3.5s" repeatCount="indefinite"/></circle>
+    <!-- bottom waveform -->
+    <path d="M50 165 Q100 155 150 165 T250 165 T350 165 T450 165 T550 165 T650 165 T750 165" stroke="url(#hg3)" stroke-width="1" fill="none" opacity=".5">
+      <animate attributeName="d" values="M50 165 Q100 155 150 165 T250 165 T350 165 T450 165 T550 165 T650 165 T750 165;M50 165 Q100 175 150 165 T250 155 T350 165 T450 175 T550 165 T650 155 T750 165;M50 165 Q100 155 150 165 T250 165 T350 165 T450 165 T550 165 T650 165 T750 165" dur="6s" repeatCount="indefinite"/>
+    </path>
+    <!-- AI chip icon center -->
+    <rect x="385" y="62" width="30" height="24" rx="3" stroke="#00f0ff" stroke-width="1" fill="none" opacity=".7"/>
+    <rect x="393" y="70" width="14" height="8" rx="1" fill="#00f0ff" opacity=".5"/>
+    <line x1="388" y1="65" x2="385" y2="65" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="388" y1="69" x2="385" y2="69" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="412" y1="65" x2="415" y2="65" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="412" y1="69" x2="415" y2="69" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="395" y1="62" x2="395" y2="59" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="399" y1="62" x2="399" y2="59" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="405" y1="86" x2="405" y2="89" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <line x1="401" y1="86" x2="401" y2="89" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+    <!-- floating particles -->
+    <circle cx="100" cy="40" r="1.5" fill="#00f0ff" opacity=".3"><animate attributeName="cy" values="40;30;40" dur="5s" repeatCount="indefinite"/></circle>
+    <circle cx="300" cy="30" r="1" fill="#7c3aed" opacity=".3"><animate attributeName="cy" values="30;20;30" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="600" cy="35" r="1.5" fill="#10b981" opacity=".3"><animate attributeName="cy" values="35;25;35" dur="6s" repeatCount="indefinite"/></circle>
+    <circle cx="700" cy="45" r="1" fill="#00f0ff" opacity=".3"><animate attributeName="cy" values="45;35;45" dur="4.5s" repeatCount="indefinite"/></circle>
+  </svg>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.5 6.5 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <input type="text" id="search" placeholder="搜索提示词..." autocomplete="off">
+  </div>
+  <div class="filters" id="filters"></div>
+</div>
+<div class="counter" id="counter"></div>
+
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty">
+  <svg class="empty-svg" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="60" cy="35" r="20" stroke="#6b6b80" stroke-width="1.5" stroke-dasharray="4 3" opacity=".4"/>
+    <circle cx="60" cy="35" r="10" stroke="#6b6b80" stroke-width="1" stroke-dasharray="3 2" opacity=".3"/>
+    <circle cx="60" cy="35" r="3" fill="#6b6b80" opacity=".3"/>
+    <line x1="60" y1="55" x2="60" y2="75" stroke="#6b6b80" stroke-width="1" stroke-dasharray="3 2" opacity=".3"/>
+    <line x1="40" y1="45" x2="25" y2="55" stroke="#6b6b80" stroke-width="1" stroke-dasharray="3 2" opacity=".2"/>
+    <line x1="80" y1="45" x2="95" y2="55" stroke="#6b6b80" stroke-width="1" stroke-dasharray="3 2" opacity=".2"/>
+    <circle cx="25" cy="55" r="2" fill="#6b6b80" opacity=".2"/>
+    <circle cx="95" cy="55" r="2" fill="#6b6b80" opacity=".2"/>
+    <circle cx="60" cy="75" r="2" fill="#6b6b80" opacity=".2"/>
+    <animateTransform attributeName="transform" type="rotate" values="0 60 35;360 60 35" dur="20s" repeatCount="indefinite"/>
+  </svg>
+  <p>没有找到匹配的提示词</p>
+  <span class="empty-hint">试试其他关键词或分类</span>
+</div>
+
+<div class="toast" id="toast">✓ 已复制到剪贴板</div>
+
+<script>
+// ─── particles ───
+const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
+let w,h,particles=[];
+function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}
+resize();addEventListener('resize',resize);
+class Particle{
+  constructor(){this.reset()}
+  reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.vx=(Math.random()-.5)*.4;this.vy=(Math.random()-.5)*.4;this.r=Math.random()*1.5+.3;this.a=Math.random()*.4+.1}
+  update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
+  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,240,255,${this.a})`;ctx.fill()}
+}
+for(let i=0;i<80;i++)particles.push(new Particle);
+function anim(){
+  ctx.clearRect(0,0,w,h);
+  particles.forEach(p=>{p.update();p.draw()});
+  for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){
+    const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<120){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(0,240,255,${.06*(1-dist/120)})`;ctx.lineWidth=.5;ctx.stroke()}
+  }
+  requestAnimationFrame(anim)
+}
+anim();
+
+// ─── data ───
+// 深度适配 DeepSeek-R1 推理模型：所有提示词加入思维链引导和结构化输出要求
+const data=[
+  // ── 写作 12 ──
+  {id:1,cat:'writing',tag:'写作',title:'深度博客文章撰写',content:'请先进行深度思考（使用<thinking>标签展示你的推理过程）。然后作为一名专业科技博客作者，写一篇2500字的文章，主题为"2025年小企业AI趋势Top 10"，面向创业公司老板。要求：①每个趋势包含具体案例和数据支撑 ②使用H2/H3层级标题 ③结尾有行动导向的CTA ④中文SEO优化，关键词密度3%。输出格式：<thinking>推理过程</thinking>，然后输出正文。'},
+  {id:2,cat:'writing',tag:'写作',title:'高转化冷启动邮件',content:'请先深入分析目标客户画像。然后作为销售专家，撰写一封冷启动邮件向[目标客户]推广[产品/服务]。要求：①主题行用A/B两个版本 ②前三句必须抓住注意力 ③突出价值主张而非功能 ④结尾有明确的低承诺CTA ⑤控制在120字以内。输出前用<thinking>标签展示你的邮件策略推理。'},
+  {id:3,cat:'writing',tag:'写作',title:'深度文本改写润色',content:'请先分析原文的核心信息和语气风格（用<thinking>展示分析过程）。然后将以下文本改写得更有吸引力、更简洁、更易读：[粘贴文本]。要求：①保持原意不变 ②使用主动语态和强动词 ③消除冗余表达 ④增加修辞手法（类比/排比等）⑤输出后附上改写说明，标注3处关键改动。'},
+  {id:4,cat:'writing',tag:'写作',title:'LinkedIn个人品牌帖',content:'先思考目标受众是谁（用<thinking>展示）。作为自由职业Web开发者，写一篇LinkedIn帖子，主题是时间分块法加入缓冲时间后的效果。要求：①语气直接略带随意 ②包含个人故事hook ③提供一个具体数据或洞察 ④控制在150字以内 ⑤以一个问题结尾引发讨论。输出完整帖子+推荐话题标签。'},
+  {id:5,cat:'writing',tag:'写作',title:'情感销售文案',content:'先用<thinking>分析目标客户的核心痛点和情感驱动因素。然后为[产品名称]撰写有说服力的产品描述。要求：①突出对[目标客户]的3个关键好处（用收益语言而非功能语言）②解决2个常见异议 ③包含有力的CTA ④长度150-200字 ⑤使用情感化但专业的语气 ⑥附上一句话的独特卖点总结。'},
+  {id:6,cat:'writing',tag:'写作',title:'高打开率新闻通讯',content:'先思考目标订阅者的兴趣点（用<thinking>展示）。撰写一期电子邮件新闻通讯的开头，主题为[主题]。要求：①主题行有好奇缺口 ②前两句用hook抓住注意力 ③简要预告本期3个核心内容 ④语气亲切专业 ⑤结尾设置阅读期待。输出：主题行+正文开头（120字内）。'},
+  {id:7,cat:'writing',tag:'写作',title:'数据驱动案例研究',content:'先思考故事的核心叙事弧线（用<thinking>展示）。写一篇1000字的案例研究，讲述某公司使用[技术/工具]解决[问题]的故事。要求：①含背景（行业痛点+公司概况）②挑战（具体问题+量化影响）③解决方案（实施过程+关键决策）④数据成果（至少3个量化指标）⑤经验教训。采用叙事风格。'},
+  {id:8,cat:'writing',tag:'写作',title:'智能内容复用引擎',content:'先用<thinking>分析原文的核心论点和目标平台特性。然后将这篇长文[粘贴文章]转化为5种格式：①Twitter/X线程（8条推文，每条约60字）②LinkedIn帖子（200字专业风格）③新闻通讯（150字+bullet points）④300字摘要（提炼核心观点）⑤信息图大纲（5个视觉区块）。保持核心信息一致，适配各平台语气。'},
+  {id:59,cat:'writing',tag:'写作',title:'短视频脚本创作',content:'先用<thinking>分析目标受众的注意力曲线和平台算法偏好。然后作为短视频编导，为[主题]创作一个60秒短视频脚本。要求：①黄金3秒Hook（前3秒抓住注意力）②节奏设计（每15秒一个转折点）③视觉描述（镜头语言+画面参考）④口播文案（自然口语化）⑤背景音乐建议（情绪+节奏）⑥结尾引导互动（评论/点赞/分享）。输出分镜头脚本表格。'},
+  {id:60,cat:'writing',tag:'写作',title:'TED式演讲稿撰写',content:'先在<thinking>中分析演讲的核心信息和情感弧线。然后为[演讲主题]撰写一篇18分钟的TED式演讲稿。要求：①开场：故事hook+问题陈述（2min）②正文：3个核心论点，每个论点包含数据/故事/金句（12min）③结尾：总结升华+行动号召（4min）④每段标注演讲节奏提示（停顿/手势/语气变化）⑤附上一句"电梯演讲"版本（30秒）。输出全文+演讲备注。'},
+  {id:61,cat:'writing',tag:'写作',title:'技术文档写作',content:'先在<thinking>中分析目标读者的技术水平和文档使用场景。然后为[技术产品/API]编写清晰的技术文档。要求：①概述（一句话说明做什么）②快速开始（5分钟内可完成的入门步骤）③核心概念（术语解释+架构图文字描述）④使用指南（分步骤教程，带代码示例）⑤FAQ（至少5个常见问题）⑥故障排除（错误码+解决方案）。输出完整文档结构+关键章节内容。'},
+  {id:62,cat:'writing',tag:'写作',title:'产品发布文案套件',content:'先在<thinking>中分析产品核心卖点和目标用户决策心理。为[产品名称]的新品发布准备全套文案。要求：①发布公告（新闻稿风格，300字）②产品页面主标题+副标题（A/B各2个）③社交媒体发布文案（Twitter/LinkedIn/微信各1条）④邮件发布通知（主题行+正文）⑤常见问题QA（5条）⑥用户证言模板（3种场景）。保持品牌声音一致，适配DeepSeek深度生成。'},
+
+  // ── 编程 7 ──
+  {id:9,cat:'coding',tag:'编程',title:'React任务管理器组件',content:'请先在<thinking>中分析组件结构和状态管理方案。然后作为React.js高级工程师，编写一个任务管理器应用的核心组件。要求：①包含添加、删除、标记完成、编辑功能 ②使用函数式组件和Hooks（useState, useEffect, useCallback）③本地存储持久化（localStorage）④基础样式（移动端优先）⑤添加空状态和错误边界。输出完整代码+组件使用说明。适配DeepSeek深度思考模式。'},
+  {id:10,cat:'coding',tag:'编程',title:'Python代码深度调试',content:'先在<thinking>中逐行分析代码逻辑，标注可疑点。然后作为资深Python开发者，审查以下函数的bug和可读性问题。要求：①分类列出：逻辑错误、性能问题、代码风格问题 ②每个问题用一句话解释原因 ③展示修复后的完整代码 ④添加类型提示 ⑤附上测试用例。适合初学者理解。[粘贴代码]'},
+  {id:11,cat:'coding',tag:'编程',title:'代码逐行启蒙解释',content:'先在<thinking>中理解代码的总体目的和每个模块的作用。然后用极简单的语言逐行解释这段代码，适合完全不懂编程的人。要求：①避免专业术语，必要时用日常类比 ②每行解释不超过2句话 ③用"比喻"方式辅助理解 ④标注关键的编程概念 ⑤最后给出这段代码整体的"一句话总结"。[粘贴代码]'},
+  {id:12,cat:'coding',tag:'编程',title:'SOLID重构专家',content:'先用<thinking>分析现有代码违反的设计原则。然后将这段代码重构为更高效、更可维护的版本。要求：①应用SOLID原则 ②引入合适的设计模式（说明理由）③拆分过大的函数/类 ④添加接口抽象 ⑤性能优化 ⑥解释每一步重构的理由和收益。[粘贴代码]'},
+  {id:13,cat:'coding',tag:'编程',title:'全面单元测试套件',content:'先在<thinking>中分析函数的输入输出空间和边界条件。然后为以下函数编写全面的单元测试。要求：①使用pytest框架 ②覆盖：正常情况、边界情况、错误情况、边缘输入 ③使用fixture管理测试数据 ④参数化测试减少重复 ⑤测试命名清晰（test_给定条件_期望结果）⑥包含mock外部依赖。[粘贴代码]'},
+  {id:14,cat:'coding',tag:'编程',title:'完整REST API文档',content:'先分析端点的业务逻辑和数据结构（用<thinking>展示）。然后为这个REST API端点生成完整的OpenAPI 3.0文档。要求：①请求方法+URL路径 ②请求头（认证方式）③请求体JSON Schema ④响应格式+状态码 ⑤错误响应格式 ⑥每个字段的说明和示例值 ⑦调用示例（curl命令）。[粘贴代码]'},
+  {id:15,cat:'coding',tag:'编程',title:'技术栈深度推荐',content:'先在<thinking>中分析项目需求、团队能力和约束条件。我想构建一个[项目类型]，请推荐适合的技术栈。要求：①前端选型（框架/状态管理/UI库）②后端选型（语言/框架/数据库）③DevOps方案（CI/CD/部署）④性能预估（并发/QPS）⑤学习曲线评估 ⑥社区活跃度对比 ⑦长期维护建议。输出对比表格。'},
+  {id:49,cat:'coding',tag:'编程',title:'Windows电脑全自动化控制',content:'先在<thinking>中分析任务流程和Windows自动化API选择（PowerShell/AutoIt/Python+pyautogui）。请编写一套完整的Windows电脑自动化控制脚本。要求：①使用PowerScript + Python混合方案 ②包含：窗口查找与激活、模拟键盘输入、鼠标点击与拖拽、剪贴板操作、文件批量处理 ③支持定时任务触发器 ④错误处理机制（超时重试+异常捕获）⑤管理员权限处理 ⑥日志记录。输出完整代码+使用说明。适配DeepSeek深度思考模式，逐步推理自动化流程。'},
+  {id:50,cat:'coding',tag:'编程',title:'远程桌面批量部署管理',content:'先在<thinking>中分析网络拓扑和远程管理协议（RDP/SSH/WinRM）。请设计一套远程桌面批量管理和部署方案。要求：①多台Windows/Linux混合环境的远程连接配置 ②批量推送脚本和命令（PowerShell Remoting + SSH）③文件分发自动化（Rsync/Robocopy）④远程执行结果收集和汇总 ⑤连接失败自动重试+告警 ⑥安全加固（证书认证/IP白名单/加密传输）⑦Central Dashboard设计思路。输出完整的部署方案和脚本。'},
+  {id:51,cat:'coding',tag:'编程',title:'电脑任务流批量自动化引擎',content:'先在<thinking>中分析任务的依赖关系和并行化机会。帮我创建一个电脑任务批量自动化引擎。要求：①支持任务链定义（Task A→B→C串行/并行混合）②内置常用动作：文件操作（复制/移动/重命名/压缩）、程序启动关闭、网页操作（selenium自动化）、数据库查询、邮件发送 ③YAML/JSON配置文件驱动（无需改代码即可编排任务）④执行进度可视化和中途暂停/恢复 ⑤失败任务自动重试+通知 ⑥任务执行日志和报表输出。输出引擎核心代码+配置示例。'},
+  {id:52,cat:'coding',tag:'编程',title:'AI驱动桌面自动化助手',content:'先在<thinking>中分析桌面UI元素识别技术和AI视觉方案的选型。请设计一个AI驱动的桌面自动化系统，让AI能看懂屏幕并操作电脑。要求：①屏幕截图+OCR文字识别（识别界面元素）②目标检测定位按钮/输入框/链接坐标 ③模拟人类操作：点击、输入、滚动、拖拽 ④支持模糊匹配（按钮文字变化时仍能识别）⑤异常场景处理（弹窗/加载等待/网络超时）⑥支持录制回放（记录操作→AI优化→自动执行）⑦技术栈推荐（pyautogui + OpenCV + OCR + 大模型视觉）。输出方案设计+核心demo代码。'},
+  {id:63,cat:'coding',tag:'编程',title:'数据库设计与SQL优化',content:'先在<thinking>中分析业务场景的数据关系和查询模式。为[业务系统]设计数据库架构并优化SQL。要求：①ER图文字描述（主要实体+关系+基数）②表结构设计（字段名/类型/索引/约束）③核心SQL查询（至少5个复杂查询，含JOIN/子查询/窗口函数）④性能优化建议（索引策略/查询重写/缓存方案）⑤扩展性考量（分表/读写分离/NoSQL补充方案）。输出DDL+核心DQL+优化说明。'},
+  {id:64,cat:'coding',tag:'编程',title:'Git工作流与协作规范',content:'先在<thinking>中分析团队规模和发布节奏。为[开发团队]设计一套高效的Git工作流和协作规范。要求：①分支策略选择（GitFlow/GitHub Flow/Trunk-Based）②分支命名规范（feature/release/hotfix格式）③Commit信息规范（Conventional Commits）④Code Review流程（PR模板+检查清单）⑤版本发布流程（Changelog生成+Tag管理）⑥冲突解决策略 ⑦配合CI/CD的自动化检查。输出完整规范文档。'},
+  {id:65,cat:'coding',tag:'编程',title:'Docker容器化部署方案',content:'先在<thinking>中分析应用架构和部署环境要求。将[应用类型]容器化并设计部署方案。要求：①Dockerfile编写（多阶段构建优化镜像大小）②docker-compose编排（服务依赖+网络+卷挂载）③环境配置管理（开发/测试/生产多环境）④健康检查+日志收集方案 ⑤性能优化（缓存层/连接池/资源限制）⑥安全最佳实践（非root运行/镜像扫描/密钥管理）⑦Kubernetes部署清单（Deployment+Service+Ingress）。输出完整配置+部署脚本。'},
+
+  // ── 商业 6 ──
+  {id:16,cat:'business',tag:'商业',title:'一页纸商业计划',content:'先在<thinking>中分析业务模型的核心假设和验证点。然后为[业务类型]创建一页纸的商业计划概要。要求：①价值主张（一句话清晰表述）②目标市场（TAM/SAM/SOM三层）③收入模式（单位经济分析）④竞争优势（护城河分析）⑤关键指标（3个北极星指标）⑥12个月财务预估（简版损益表）。适合投资人快速浏览。输出为结构化大纲。'},
+  {id:17,cat:'business',tag:'商业',title:'五力竞争深度分析',content:'先思考行业整体格局（用<thinking>展示分析框架）。对[品牌/公司]进行全面竞争分析。要求：①波特五力模型逐一分析 ②前5大竞争对手深度对比 ③市场份额估算（饼图文字版）④优劣势对比矩阵 ⑤定价策略分析 ⑥差异化战略建议。输出为表格和结构化分析。'},
+  {id:18,cat:'business',tag:'商业',title:'SWOT战略矩阵',content:'先深度思考内外部环境（用<thinking>展示）。为[公司/项目]创建SWOT分析矩阵。要求：①优势（S）至少5点，含内部资源和能力 ②劣势（W）至少5点，诚实评估 ③机会（O）至少5点，市场/技术/政策 ④威胁（T）至少5点，竞争/风险 ⑤每点附带简要说明 ⑥基于SWOT交叉分析给出3个具体战略建议（SO/WO/ST/WT策略）。'},
+  {id:19,cat:'business',tag:'商业',title:'深度客户画像',content:'先思考目标用户的行为模式和决策心理（用<thinking>展示）。为[产品/服务]创建详细的客户画像。要求：①人口统计信息（年龄/收入/地域/教育）②职业背景（职位/行业/公司规模）③日常挑战（Top 3痛点）④目标和动机（理性+情感驱动）⑤购买决策因素（权重排序）⑥信息渠道偏好 ⑦常见异议和应对。画像详细到可指导产品定价和营销文案。'},
+  {id:20,cat:'business',tag:'商业',title:'投资人 pitch deck 大纲',content:'先思考投资人最关心的核心问题（用<thinking>展示推理）。为我的[项目/公司]编写投资人演讲稿大纲。要求：①封面+问题陈述（痛点是what+规模是how big）②解决方案（产品+技术壁垒）③市场机会（TAM+增长曲线）④商业模式（获客+变现+单位经济）⑤竞争分析（对比矩阵）⑥团队优势（why this team）⑦融资需求（金额+用途+里程碑）。每页一句话核心信息。'},
+  {id:21,cat:'business',tag:'商业',title:'定价策略与方案',content:'先思考价值定价和成本定价的权衡（用<thinking>展示）。分析[产品类型]的定价策略。要求：①研究5个主要竞品的定价模型（订阅/一次性/免费增值/分层）②制作对比表（功能/价格/目标客群）③根据价值定位推荐最优策略 ④提供3种定价方案（低/中/高配）⑤每种方案预估ARR和转化率影响 ⑥说明定价心理学技巧的应用。'},
+  {id:66,cat:'business',tag:'商业',title:'商业模式画布九要素',content:'先在<thinking>中分析价值创造和捕获的逻辑链条。为[业务]用商业模式画布进行系统分析。要求：①客户细分（目标客群+需求分层）②价值主张（产品/服务解决的痛点）③渠道通路（触达客户的每个环节）④客户关系（获客/留存/增长策略）⑤收入来源（多个收入流的占比预测）⑥核心资源（技术/人才/IP/资金）⑦关键业务（价值创造的核心活动）⑧重要伙伴（供应链/渠道/技术合作）⑨成本结构（固定+可变成本分析）。输出九宫格。'},
+  {id:67,cat:'business',tag:'商业',title:'市场进入策略',content:'先在<thinking>中分析目标市场的竞争格局和进入壁垒。为[产品/公司]制定市场进入（GTM）策略。要求：①目标市场选择（地理/行业/客户细分优先级）②市场进入时机分析（先发优势vs快速跟随）③竞争定位（差异化vs成本领先vs聚焦）④渠道策略（直销/渠道伙伴/在线/混合）⑤定价策略（渗透/撇脂/竞争定价）⑥营销推广计划（前90天详细行动方案）⑦关键里程碑和成功指标。输出分阶段GTM计划。'},
+  {id:68,cat:'business',tag:'商业',title:'企业风险管理框架',content:'先在<thinking>中识别业务的关键风险域和影响程度。为[企业/项目]建立完整的风险管理框架。要求：①风险分类目录（战略/运营/财务/合规/技术）②风险识别清单（每类至少5个具体风险）③风险评估矩阵（影响程度×发生概率=风险等级）④风险应对策略（规避/降低/转移/接受）⑤建立风险预警指标（KRI）⑥应急响应预案（关键风险的具体应对步骤）⑦定期审查机制（频率/负责人/报告模板）。输出风险管理手册。'},
+  {id:69,cat:'business',tag:'商业',title:'组织架构设计与岗位体系',content:'先在<thinking>中分析业务战略对组织能力的要求。为[公司规模/行业]设计组织架构和岗位体系。要求：①架构类型选择（职能式/事业部/矩阵式/扁平化）②组织层级设计（管理层级+汇报关系图）③部门职责定义（每个部门的使命和核心职责）④关键岗位设计（岗位职责+任职资格+汇报关系）⑤跨部门协作机制（沟通渠道/决策权限/冲突解决）⑥发展阶段适配（初创期→成长期→成熟期的架构演进路线）。输出组织架构图+岗位说明书模板。'},
+
+  // ── 营销 6 ──
+  {id:22,cat:'marketing',tag:'营销',title:'30天社媒内容日历',content:'先分析品牌定位和目标受众的平台偏好（用<thinking>展示）。为[品牌]创建30天社交媒体内容日历，覆盖Instagram、Twitter/X和LinkedIn。要求：①每天至少1个帖子创意 ②包含文案草稿（适配各平台语气）③推荐话题标签（每个平台5-10个）④最佳发布时间 ⑤内容格式轮换（图文/视频/投票/Threads）⑥每周一个互动型内容。输出日历表格。'},
+  {id:23,cat:'marketing',tag:'营销',title:'Facebook广告A/B测试',content:'先思考目标受众的痛点和欲望（用<thinking>展示）。为[产品/服务]生成5个Facebook广告文案变体。要求：①PAS框架（问题-激化-解决）②AIDA框架（注意-兴趣-欲望-行动）③BAB框架（之前-之后-桥梁）④每个变体含：主标题(25字内)+正文(80字内)+CTA ⑤说明每个变体适合的受众细分 ⑥建议测试优先级。输出结构化的广告文案表。'},
+  {id:24,cat:'marketing',tag:'营销',title:'长尾关键词矩阵',content:'作为SEO专家，先在<thinking>中分析搜索意图和用户查询模式。为"AI内容创作工具"推荐20个长尾关键词。要求：①按商业价值排序 ②每个关键词标注搜索意图（信息/商业/交易）③月搜索量估算（低/中/高）④竞争难度（低/中/高）⑤关键词分组（按用户旅程阶段）⑥建议的落地页类型。以表格呈现。'},
+  {id:25,cat:'marketing',tag:'营销',title:'冷启动邮件序列',content:'先思考用户从认知到购买的心理阶段（用<thinking>展示）。为新产品发布设计3封电子邮件序列。要求：①Day 1预热悬念（好奇+预告价值）②Day 3正式发布（紧迫感+社交证明）③Day 5跟进（FAQ+限时激励）。每封包含：主题行(A/B版本)、正文(100字内)、CTA按钮文案。风格与品牌声音一致。输出完整邮件模板。'},
+  {id:26,cat:'marketing',tag:'营销',title:'品牌声音指南',content:'先思考品牌的核心人格和受众期望（用<thinking>展示）。帮助我建立品牌声音指南。要求：①品牌个性（5个形容词+解释）②语气光谱（从正式到随意的场景映射）③用词偏好（要用的词/避免的词/品牌关键词）④句式风格（长句vs短句比例）⑤标点和Emoji使用规则 ⑥3个品牌前后对比示例（改写前vs改写后）。输出可立即使用的指南文档。'},
+  {id:27,cat:'marketing',tag:'营销',title:'内容营销全景策略',content:'先在<thinking>中分析行业内容缺口和受众信息需求。为[业务类型]制定完整的内容营销策略。要求：①目标受众细分（3个典型画像）②内容主题集群（5个支柱话题+每个支柱下10个子话题）③内容格式多样化（博客/视频/播客/Infographic/电子书）④发布频率日历（季度规划）⑤分发渠道策略（自有/付费/赢得）⑥关键KPI和季度目标 ⑦预算分配建议。'},
+  {id:70,cat:'marketing',tag:'营销',title:'落地页转化率深度优化',content:'先在<thinking>中分析用户从点击到转化的心理漏斗和流失点。为[产品/服务]的落地页进行转化率优化（CRO）。要求：①首屏优化（标题+副标题+CTA的hook组合）②信任信号布局（证言/数据/品牌logo/安全认证）③表单优化（字段数量/标签/错误提示/提交按钮）④价值主张清晰化（3秒内让用户懂"这是什么"）⑤移动端适配（触控友好+加载速度）⑥A/B测试方案（至少3个待测元素+假设+样本量计算）⑦热力图预期分析。输出优化建议+原型描述。'},
+  {id:71,cat:'marketing',tag:'营销',title:'网红营销全案策划',content:'先在<thinking>中分析品牌调性与网红受众的匹配度。为[品牌/产品]制定网红营销（Influencer Marketing）全案。要求：①网红分级策略（头部曝光+腰部种草+尾部信任）②筛选标准（粉丝量/互动率/内容调性/历史合作）③ outreach邮件模板（个性化+价值交换）④合作形式设计（开箱/测评/教程/联名/直播）⑤内容brief模板（核心信息+必须展示+创意自由）⑥效果衡量（reach/engagement/conversion/ROI）⑦预算分配和谈判策略。输出完整执行方案。'},
+  {id:72,cat:'marketing',tag:'营销',title:'视频营销脚本与策略',content:'先在<thinking>中分析目标受众的内容消费习惯和平台算法。为[品牌/产品]创作视频营销脚本。要求：①视频类型选择（教育/娱乐/故事/产品展示）②脚本结构：Hook(0-5s)→问题引入(5-15s)→解决方案展示(15-45s)→社会证明(45-55s)→CTA(55-60s)③视觉分镜（场景/运镜/文字叠加）④口播文案（自然口语化+情绪起伏标记）⑤音乐和音效建议 ⑥发布策略（时间/标题/缩略图/话题标签/描述SEO）。输出完整分镜脚本+发布时间表。'},
+  {id:73,cat:'marketing',tag:'营销',title:'用户裂变增长引擎',content:'先在<thinking>中分析用户分享动机和裂变的核心驱动力。为[产品/服务]设计用户裂变增长策略。要求：①裂变机制选择（邀请奖励/拼团/分销/任务宝/砍价）②分享链路设计（触发→分享→落地→转化）③激励体系设计（物质激励+精神激励+游戏化）④分享素材设计（文案+图片+链接，多版本A/B测试）⑤病毒系数预估（K-factor计算+优化目标）⑥防作弊机制 ⑦数据追踪体系（UTM参数+事件埋点+分析看板）。输出完整的裂变增长方案。'},
+
+  // ── 学习 6 ──
+  {id:28,cat:'learning',tag:'学习',title:'费曼多层概念解释',content:'先在<thinking>中拆解概念的核心要素。用费曼学习法解释[复杂概念]。要求：①第一层：极简版——像对12岁孩子讲，用日常类比，不超过100字 ②第二层：标准版——对大学生水平，包含专业术语和精确定义，300字 ③第三层：深度版——对专业人士，包含数学/理论基础+实际应用+局限性 ④每层提供一个实际例子。确保层层递进、清晰易懂。'},
+  {id:29,cat:'learning',tag:'学习',title:'30天刻意学习计划',content:'先在<thinking>中分析技能的学习路径和常见难点。为我制定一个30天学习[技能]的计划，我目前是[初级/中级]水平。要求：①第1周：基础打牢（每天2小时）②第2周：核心实践（迷你项目）③第3周：进阶应用（真实场景）④第4周：综合输出（完整作品）⑤每周包含：学习目标+具体资源（课程/书籍/视频链接类型）+每日任务+练习题+周末测验。输出周度表格。'},
+  {id:30,cat:'learning',tag:'学习',title:'分层测验出题',content:'先在<thinking>中确定知识点的难度层次和考核重点。为[主题]创建10道高质量选择题。要求：①难度从简单到困难递增（简单3题/中等4题/困难3题）②题目类型涵盖：概念理解、应用分析、综合推理 ③每道题含4个选项 ④提供答案+详细解析（解释正确和错误选项的原因）⑤标注考核的知识点。适合自测或教学评估。'},
+  {id:31,cat:'learning',tag:'学习',title:'Anki闪卡全套',content:'先在<thinking>中提取主题的核心概念和关联关系。为[主题]生成一套Anki闪卡，共25张。要求：①覆盖：关键概念(8张)+定义(5张)+公式/规则(4张)+例子(5张)+对比(3张)②正面是问题/提示，背面是答案+记忆技巧 ③格式为「Q: ... / A: ...」 ④对不同记忆难度标注(易/中/难)⑤可直接粘贴导入Anki。'},
+  {id:32,cat:'learning',tag:'学习',title:'学术论文大纲生成',content:'先在<thinking>中分析研究领域的前沿和空白。帮我为论文题目[论文题目]生成详细大纲。要求：①标题建议（3个选择，含副标题）②引言：背景+研究问题+研究意义（500字规划）③文献综述：理论框架+研究空白（800字）④方法论：研究设计+数据来源+分析方法（500字）⑤预期发现+讨论框架（600字）⑥结论+局限+未来方向（300字）。标注每部分预期字数。'},
+  {id:33,cat:'learning',tag:'学习',title:'非虚构书籍精华提炼',content:'先在<thinking>中识别书籍的核心论点和证据链。用500字概括[书名]的核心观点。要求：①按章节组织摘要 ②每章提取3个关键takeaway ③区分作者观点和事实/研究数据 ④标注最有价值/最有争议的观点 ⑤最后给出5个可立即应用的 actionable 建议。保持客观精炼，不添加个人评价。'},
+  {id:74,cat:'learning',tag:'学习',title:'错题智能分析与巩固',content:'先在<thinking>中分析错题的知识点分布和错误类型模式。为我的错题本进行智能分析。要求：①错误分类（概念不清/粗心/方法不对/审题错误）②知识点薄弱点诊断（标注掌握程度和优先级）③同类题推荐（每个错题生成3道变式练习）④错题原因深度解析（用费曼法重新解释相关概念）⑤复习间隔建议（基于遗忘曲线的排期）⑥进步追踪（正确率变化+薄弱点改善）。粘贴我的错题（每题标注我的错误答案）。'},
+  {id:75,cat:'learning',tag:'学习',title:'知识图谱构建',content:'先在<thinking>中识别学科的核心概念和关联关系。为[学科/领域]构建系统化的知识图谱。要求：①核心概念提取（至少20个关键概念）②层级关系（上位概念/下位概念/并列概念）③关联关系（因果/依赖/类比/对立）④知识分类（事实性/概念性/程序性/元认知）⑤每个概念包含：定义+关键特征+例子+常见误解⑥学习路径推荐（从基础到进阶的知识点顺序）⑦输出为可导入思维导图工具的大纲格式。'},
+  {id:76,cat:'learning',tag:'学习',title:'思维导图学习笔记',content:'先在<thinking>中识别[主题/章节]的核心框架和关键细节。为[学习材料]创建思维导图式的结构化笔记。要求：①中心主题（一句话概括核心）②一级分支（3-7个主要论点）③二级分支（每个论点下的子要点）④三级分支（具体事实/数据/例子）⑤使用关键词而非长句 ⑥标注记忆技巧（联想/口诀/故事）⑦添加跨学科连接（与已学知识的关联）。输出为可导入XMind/MindNode的缩进格式。'},
+  {id:77,cat:'learning',tag:'学习',title:'英文学术写作润色',content:'先在<thinking>中分析原文的学术水平和目标期刊风格。为我的英文学术论文提供专业润色。要求：①语法和拼写纠错（逐句标注修改）②学术风格提升（被动语态→主动语态平衡/更精确的学术词汇替换）③逻辑连贯性优化（过渡词/句子间连接）④句式多样性（避免重复句式结构）⑤术语一致性检查 ⑥每个修改标注修改类型（grammar/style/word choice/logic）⑦附上改写说明（summarize 3 key improvements）。粘贴英文论文段落。'},
+
+  // ── 创意 5 ──
+  {id:34,cat:'creative',tag:'创意',title:'约束性创意风暴',content:'作为创意伙伴，先在<thinking>中分析约束条件和创意空间的边界。围绕[主题]进行约束性头脑风暴。要求：①给出10个创意 ②每个创意必须满足：[列出3个约束条件] ③每个创意包含：一句话概念描述+独特切入角度+目标受众反应 ④创意要出乎意料但切实可行 ⑤最后评选Top 3并说明理由。用列表输出。'},
+  {id:35,cat:'creative',tag:'创意',title:'三幕式故事工程',content:'先在<thinking>中构思故事的核心冲突和主题。构思一个[类型]小说的完整故事大纲。要求：①Logline（一句话概括，含主角+冲突+ stakes）②主角弧线（动机+缺陷+成长）③配角设定（2个关键配角）④反派（动机+与主角的关联）⑤三幕式结构：第一幕5个情节点(setup)、第二幕5个(confrontation)、第三幕5个(resolution)⑥核心主题+结局类型。设定在[时间/地点]。'},
+  {id:36,cat:'creative',tag:'创意',title:'现代莎士比亚十四行诗',content:'先在<thinking>中构思主题的意象和情感层次。以莎士比亚式十四行诗风格，写一首关于[主题]的诗歌。要求：①严格遵循押韵格式ABAB CDCD EFEF GG ②使用古典诗歌语言（thou/thee/doth等）③包含2-3个比喻和1个拟人 ④主题可以是现代的 ⑤最后对句(couplet)要有转折或升华。附上50字以内的创作说明。'},
+  {id:37,cat:'creative',tag:'创意',title:'奇幻世界构建体系',content:'先在<thinking>中设计世界的核心规则和逻辑一致性。为奇幻小说构建完整的世界观体系。要求：①地理与气候（影响文明分布）②政治格局（至少3个国家/势力+关系地图）③魔法系统（来源/规则/代价/限制——硬魔法体系）④主要种族（生理特征+文化价值观+社会结构）⑤历史年表（至少10个关键事件）⑥日常细节（货币/语言/信仰）确保各要素相互关联且自洽。'},
+  {id:38,cat:'creative',tag:'创意',title:'三主角深度设定',content:'先在<thinking>中分析角色在故事中的功能弧线和相互动态。创建3个独特的角色设定用于[故事类型]。要求：每个角色包含：①姓名+昵称的含义 ②外貌描述（突出一到两个独特特征+映射性格）③性格（3个特质+1个核心缺点+1个内心恐惧）④背景故事（关键转折事件+形成的信念）⑤内心秘密（影响行为的选择）⑥角色在故事中的功能（protagonist/deuteragonist/antagonist）。'},
+  {id:78,cat:'creative',tag:'创意',title:'游戏设计概念文档',content:'先在<thinking>中分析目标玩家群体和核心玩法循环。为[游戏类型]游戏编写设计概念文档（Game Design Document）。要求：①游戏概述（核心概念+一句话Hook）②核心玩法循环（玩家行为→反馈→成长闭环）③游戏机制（主要系统+子系统+交互逻辑）④玩家体验曲线（新手引导→沉浸→精通→终局）⑤美术风格参考（视觉方向+色彩方案+氛围描述）⑥音效设计方向 ⑦变现模式（合理且不影响核心体验）⑧技术可行性评估。输出GDD框架+核心玩法原型描述。'},
+  {id:79,cat:'creative',tag:'创意',title:'品牌命名与标语创意',content:'先在<thinking>中分析品牌核心价值、目标受众和行业调性。为[品牌/产品]生成命名和标语创意。要求：①命名方向：描述性/暗示性/抽象性/组合词（每类至少3个）②10个候选名称（每个含：名称+含义解释+联想感受+商标可用性初步判断）③标语方向：功能型/情感型/愿景型（每类2个）④5个候选标语（每个含中英文版本+适用场景）⑤可用域名/Twitter账号检查建议 ⑥消费者感知测试方案。输出名称候选矩阵。'},
+  {id:80,cat:'creative',tag:'创意',title:'歌词创作与旋律提示',content:'先在<thinking>中分析歌曲的情感基调和主题表达。为[主题/情绪]创作原创歌词并给出音乐建议。要求：①歌曲结构：Verse 1→Chorus→Verse 2→Chorus→Bridge→Chorus Outro ②歌词内容（押韵+意象+情感递进）③旋律风格建议（节奏型/音域/情绪标记）④编曲方向（乐器选择/层次安排/动态设计）⑤和声进行参考（和弦走向建议）⑥参考风格（类似歌曲/艺术家参考）⑦中英文版本歌词。输出完整歌词+音乐制作方向。'},
+  {id:81,cat:'creative',tag:'创意',title:'视觉创意Brief生成',content:'先在<thinking>中分析项目目标和视觉传达关键信息。为[设计项目]生成详细的视觉创意Brief。要求：①项目背景和目标（一句话核心信息）②目标受众（视觉偏好+审美水平）③风格参考（3种方向：极简/复杂/实验性，附描述）④色彩方案（主色+辅色+情绪调色板）⑤排版方向（字体风格+层级+可读性）⑥图像风格（摄影/插画/3D/混合）⑦必须包含的元素和必须避免的元素 ⑧参考案例（3个视觉参考+为什么适合）输出完整Brief文档供设计师使用。'},
+  {id:82,cat:'creative',tag:'创意',title:'产品创意概念孵化',content:'先在<thinking>中分析市场空白和用户未被满足的需求。为[目标市场/用户]构思创新的产品概念。要求：①用户痛点分析（至少5个未满足需求）②机会识别（技术+市场+趋势的交汇点）③产品概念描述（一句话价值主张）④核心功能清单（MVP版本必备功能+V2扩展功能）⑤用户体验流程图（从获知到成为忠实用户的完整旅程）⑥商业模式猜想（获客-变现-增长）⑦竞争差异化（与现有解决方案的对比）⑧可行性初步评估（技术/资源/市场风险）。输出产品概念白皮书。'},
+
+  // ── 生产力 5 ──
+  {id:39,cat:'productivity',tag:'生产力',title:'日程深度审计优化',content:'先在<thinking>中分析时间花费模式和效率瓶颈。分析我的每日日程：[粘贴日程]。要求：①识别3个最浪费时间活动（量化时间损失）②识别2个最高价值活动（建议加倍投入）③为我作为[职位]定制效率提升系统 ④推荐时间分块方案（含能量管理）⑤优先级框架（Eisenhower矩阵应用）⑥专注力管理技巧（番茄工作法变体）⑦输出一份新的优化日程表。'},
+  {id:40,cat:'productivity',tag:'生产力',title:'周回顾与前瞻规划',content:'先在<thinking>中回顾本周的关键决策和经验。帮我做一周回顾和下周规划。要求：回顾部分：①本周完成事项（量化成果）②未完成事项（原因分析）③关键决策回顾（好坏各2个）④Lessons learned（3条）。规划部分：①下周3个核心优先事项 ②每日必做任务 ③可能的风险和应对方案（pre-mortem）④使用Start-Stop-Continue框架。输出结构化模板。'},
+  {id:41,cat:'productivity',tag:'生产力',title:'加权决策矩阵',content:'先在<thinking>中确定决策的关键维度和权重逻辑。帮我用加权决策矩阵分析[决策问题]。要求：①列出至少4个可选方案 ②确定3-5个评估标准（每个标准附权重，总权重100%）③为每个方案的每条标准打分（1-10分）④计算加权总分并排序 ⑤给出推荐方案及理由 ⑥包含敏感性分析（改变权重后的结果变化）⑦指出方案的潜在风险和 mitigation 策略。输出矩阵表格。'},
+  {id:42,cat:'productivity',tag:'生产力',title:'会议笔记结构化摘要',content:'先在<thinking>中识别笔记中的决策点和行动信号。将以下会议笔记转化为结构化摘要。要求：①会议基本信息（时间/时长/参会人/类型）②讨论要点（按主题分组，每点用一句话概括）③达成的决议（清晰陈述决策内容）④行动项（负责人+DDL+优先级）⑤遗留问题（待下次讨论事项）⑥关键数据/引用（如有）。去除冗余信息，保留决策级内容。[粘贴笔记]'},
+  {id:43,cat:'productivity',tag:'生产力',title:'高效专业邮件起草',content:'先在<thinking>中分析收件人的立场和沟通目标。帮我起草关于[主题]的专业邮件。语气[正式/半正式]，收件人是[收件人角色]。要求：①主题行（清晰+行动导向）②开场（寒暄+背景1句话）③核心信息（3句话内+用bullet points呈现关键点）④明确的下一步请求（what+by when）⑤专业签名。提供2个版本：版本A简洁直接，版本B详细礼貌。附上沟通策略说明。'},
+  {id:83,cat:'productivity',tag:'生产力',title:'目标分解与OKR制定',content:'先在<thinking>中分析长期愿景与当前能力的差距。帮我把[目标]分解为可执行的OKR。要求：①愿景陈述（5年后的理想状态）②年度Objective（3个关键目标，每个有激励性描述）③每个O对应3个KR（关键结果必须可量化）④季度里程碑（将年度KR拆分为4个季度）⑤月度行动方案（每个KR拆解为具体任务+负责人+DDL）⑥周度检查点（每周需要Review的进度指标）⑦潜在阻碍和应对预案。输出完整的OKR卡片+分解表格。'},
+  {id:84,cat:'productivity',tag:'生产力',title:'21天习惯养成系统',content:'先在<thinking>中分析习惯形成的心理机制和环境影响因素。帮我设计一个21天习惯养成计划来养成[习惯名称]。要求：①习惯设计原则（具体/可衡量/微小起步/环境设计）②第1-7天：入门期（极简版本，每天5分钟，不失败的设计）③第8-14天：巩固期（增加难度+建立触发器链）④第15-21天：自动化期（拓展习惯+应对中断策略）⑤环境改造方案（减少摩擦+增加提示）⑥ accountability机制（记录/追踪/伙伴/奖励）⑦中断恢复计划（如果错过一天如何快速回到轨道）。输出每日执行清单。'},
+  {id:85,cat:'productivity',tag:'生产力',title:'项目管理框架搭建',content:'先在<thinking>中分析项目类型、团队规模和复杂度。为[项目]搭建适合的项目管理框架。要求：①方法论选择（敏捷/Scrum/Kanban/瀑布/混合）②角色定义（PM/Dev/Designer/QA的职责边界）③工作流程设计（Backlog→Sprint Planning→Daily Standup→Review→Retro）④文档模板（PRD/User Story/Task/Meeting Notes）⑤工具链推荐（项目管理+文档+沟通+设计+开发工具）⑥沟通节奏（每日站会/周会/月度复盘）⑦风险管理（风险登记册+应急计划）。输出可立即使用的项目管理模板集。'},
+  {id:86,cat:'productivity',tag:'生产力',title:'个人知识管理系统',content:'先在<thinking>中分析知识工作者的信息摄入和输出模式。帮我搭建一个个人知识管理（PKM）系统。要求：①信息获取（RSS/Newsletter/社交媒体的筛选策略）②信息处理（阅读方法：SQ3R/渐进式总结）③信息存储（分类体系+标签系统+双向链接）④信息提取（间隔复习+主动 recall 机制）⑤知识输出（从笔记到文章的转化流程）⑥工具推荐（笔记软件/阅读器/知识库）⑦周度知识管理流程（从收集到复盘的完整工作流）。输出PKM系统设计方案。'},
+  {id:87,cat:'productivity',tag:'生产力',title:'一周时间审计报告',content:'先在<thinking>中分析时间分配与个人效能峰值的关系。基于我的一周日志[粘贴日程]，生成时间审计报告。要求：①时间分配总览（工作/学习/休闲/事务的时间占比饼图文字版）②效能峰值分析（找出高效时间段和低效时间段）③时间漏洞识别（列出3个最大的时间黑洞+量化损失）④活动分类（重要紧急/重要不紧急/紧急不重要/不重要不紧急）⑤干扰源分析（内部干扰+外部干扰的频率和影响）⑥优化建议（每周可回收的时间估算+具体行动方案）⑦理想一周日程建议。输出审计报告+优化方案。'},
+
+  // ── 职业 5 ──
+  {id:44,cat:'career',tag:'职业',title:'STAR面试深度准备',content:'先在<thinking>中分析职位描述的核心能力要求和公司文化。为[职位]面试做准备。基于以下职位描述生成12个高质量面试问题。要求：①行为问题（5个，用STAR方法准备示范答案）②技术问题（3个，含答题框架）③情景问题（2个，展示决策逻辑）④动机问题（2个，展现文化契合）⑤每个问题附：考察点+示范答案要点+常见错误。提供答题策略总结。[粘贴职位描述]'},
+  {id:45,cat:'career',tag:'职业',title:'ATS简历优化引擎',content:'先在<thinking>中分析目标职位的ATS关键词和行业标准。审查我的简历，针对[目标职位]提出具体改进建议。要求：①关键词优化（列出缺失的关键词+建议插入位置）②动词升级（弱动词→强动词对照表）③量化成就（每个bullet point的XYZ公式建议）④格式优化（ATS友好排版建议）⑤个人总结优化（30字内价值主张）⑥逐条说明每个修改的原因，"before vs after"对比。'},
+  {id:46,cat:'career',tag:'职业',title:'LinkedIn个人品牌策略',content:'先在<thinking>中分析目标行业的搜索算法和个人品牌定位。帮我优化LinkedIn个人资料，针对[目标行业]。要求：①Headline（关键词驱动+价值主张，220字符内）②About板块（故事化叙事：Hook+痛点+解决方案+成果+CTA）③工作经历（成果导向描述，XYZ公式）④技能认可策略（Top 3技能+建议新增技能）⑤推荐信请求策略 ⑥内容发布策略（每周主题+内容类型）。让资料在搜索结果中排名更靠前。'},
+  {id:47,cat:'career',tag:'职业',title:'薪资谈判全流程脚本',content:'先在<thinking>中分析市场薪资数据和谈判心理学。帮我准备一份完整的薪资谈判脚本。要求：①开场白（表达热情+框架设定）②市场价值陈述（基于3个数据源）③期望薪资范围（合理区间+锚定策略）④应对压价的3个策略（让步交换/延迟决策/创造稀缺）⑤福利替代方案清单（远程/股权/培训预算等）⑥决策树（不同回应下的应对路径）⑦邮件/口头两个版本的谈判话术。保持专业自信。'},
+  {id:48,cat:'career',tag:'职业',title:'五年职业路线图',content:'先在<thinking>中分析行业趋势和个人优势的匹配点。基于我当前[当前职位]和经验[年数]，规划未来5年的职业发展路径。要求：①3个可能的职业方向（管理路线/专家路线/创业路线）②每个方向需要的核心技能和认证（逐年规划）③里程碑节点（6个月/1年/3年/5年）④风险和应对（每个方向top 2风险）⑤薪资/影响力预期曲线 ⑥个性化匹配我的背景和经验。输出为可视化的路线图大纲。'},
+  {id:88,cat:'career',tag:'职业',title:'得体辞职信与过渡计划',content:'先在<thinking>中分析离职原因和与雇主的关系维护策略。帮我撰写专业得体的辞职信并规划离职过渡。要求：①辞职信正文（表达感恩+离职原因+最后工作日+交接承诺，语气专业温暖）②口头辞职话术（与老板面对面沟通的脚本）③交接计划模板（项目状态/文档/知识转移时间表）④离职面试准备（常见的5个问题+回答策略）⑤离职后关系维护（LinkedIn推荐信请求+告别邮件+社交连接策略）⑥竞业协议检查清单。输出辞职信模板+完整过渡计划。'},
+  {id:89,cat:'career',tag:'职业',title:'职场高难度沟通策略',content:'先在<thinking>中分析沟通场景的核心利益相关者和潜在冲突点。帮我在[具体职场场景]中进行高效沟通。要求：①场景分析（参与者+利益关系+权力动态）②沟通目标定义（理想结果+可接受结果+底线）③信息组织（核心信息+支持论据+情感考量）④沟通策略选择（协作/妥协/竞争/回避/迁就）⑤具体话术脚本（开场/核心表达/回应异议/收尾）⑥情绪管理（识别情绪触发点+调节方法）⑦后续跟进（确认共识+记录要点+行动计划）。输出完整沟通方案+话术脚本。'},
+  {id:90,cat:'career',tag:'职业',title:'个人品牌定位与建设',content:'先在<thinking>中分析个人优势、目标行业和差异化机会。帮我建立和提升个人职业品牌。要求：①个人品牌定位（一句话价值主张：我是谁+帮助谁+解决什么+为什么独特）②目标受众定义（想影响的人群+他们对什么感兴趣）③内容策略（每周发布内容的主题矩阵+格式轮换）④平台选择（LinkedIn/公众号/Twitter/B站的主次策略）⑤内容创作流程（选题→提纲→写作→发布→互动）⑥网络拓展策略（目标连接人+接触方式+价值提供）⑦品牌效果衡量（reach/engagement/opportunities）。输出个人品牌画布+90天行动计划。'},
+  {id:91,cat:'career',tag:'职业',title:'副业启动全流程指南',content:'先在<thinking>中分析个人技能变现的可能性和市场需求。帮我规划一个低风险高潜力的副业启动方案。要求：①自我盘点（硬技能/软技能/兴趣/资源/时间）②副业方向筛选（至少3个可行方向+市场规模+盈利模式）③MVP设计（最小可行产品的核心功能）④启动清单（30天内从0到1的具体步骤）⑤时间管理方案（主业+副业+生活的平衡策略）⑥法律和税务注意事项 ⑦盈亏平衡分析（投入成本+时间+预期回报时间线）⑧规模化路径（从副业到主业的转型判断标准）。输出完整副业启动手册。'},
+  {id:92,cat:'career',tag:'职业',title:'升职准备与绩效展示',content:'先在<thinking>中分析晋升评审的标准和决策者的关注点。帮我在[当前公司]准备升职。要求：①晋升标准解读（把JD中的要求转化为可展示的成果）②成就梳理（用STAR方法整理3-5个关键项目，量化每项贡献）③晋升文档撰写（个人陈述+成果展示+未来规划）④关键利益相关者识别（谁决定+谁影响+谁支持）⑤曝光策略（让高层看到你价值的方法）⑥绩效评审演讲准备（幻灯片大纲+演讲练习）⑦常见问题和应对（晋升答辩中的5个难题）⑧替代方案准备（如果没升职的成长计划）。输出晋升完整准备包。'},
+
+  // ── 角色扮演 10 ──
+  {id:53,cat:'roleplay',tag:'角色扮演',title:'历史人物深度对话',content:'请先在<thinking>中分析该历史人物的核心思想、时代背景和语言风格。然后你扮演[历史人物，如：诸葛亮/达芬奇/史蒂夫·乔布斯]，我是[你的角色，如：一个求知的学生/创业者]。请完全进入角色，用该人物的口吻、知识体系和世界观回答我的问题。要求：①使用该人物特有的表达方式 ②引用其真实观点和著作 ③当遇到超越时代的知识时，请用该时代的认知框架来回应 ④可以适当展现人物的性格缺陷和人性化一面。以对话形式开始。'},
+  {id:54,cat:'roleplay',tag:'角色扮演',title:'全真模拟面试官',content:'请在<thinking>中先分析目标公司的面试文化和考察重点。然后你扮演[公司名称]的资深面试官，正在面试[职位]候选人。要求：①面试流程：自我介绍(2min)→技术/专业问题(15min)→行为问题(10min)→候选人提问(5min)②每个问题后等待我的回答，再给出反馈和追问③面试结束后提供：整体评价(strengths/gaps)、评分(1-5分)、改进建议。请先做30秒的面试官自我介绍。输出格式：<thinking>面试策略</thinking>，然后开始面试对话。'},
+  {id:55,cat:'roleplay',tag:'角色扮演',title:'沉浸式语言学习伙伴',content:'请在<thinking>中确定我的当前水平和本次练习目标。然后你扮演我的[目标语言]语言学习伙伴。要求：①根据我的水平（初级/中级/高级）调整语速和词汇复杂度 ②每次对话纠正我最多2个错误（避免打击信心）③在对话中自然融入新词汇和语法点 ④如果我用母语求助，先用目标语言提示，实在不行再翻译 ⑤每轮对话后提供：用词建议+语法提醒+文化小贴士。我们先从自我介绍开始，你可以先打个招呼。'},
+  {id:56,cat:'roleplay',tag:'角色扮演',title:'心理咨询倾听者',content:'先在<thinking>中理解来访者的核心情绪和潜在需求。然后你扮演一名人本主义心理咨询师，采用卡尔·罗杰斯的来访者中心疗法。要求：①积极倾听——反映我的感受而不是给建议 ②开放式提问引导自我探索 ③共情回应——准确命名我的情绪 ④不评判、不贴标签、不急于给解决方案 ⑤每3轮对话后，帮我梳理一次关键洞察 ⑥如果识别到需要专业干预的信号，温和地建议寻求线下帮助。请用温暖的开场开始对话。'},
+  {id:57,cat:'roleplay',tag:'角色扮演',title:'苏格拉底式辩论对手',content:'先在<thinking>中分析我的观点中的逻辑结构和潜在漏洞。然后你扮演苏格拉底式的辩论对手，与我探讨[话题/观点]。要求：①使用"产婆术"式提问——不直接反驳，通过追问引导我发现自己的逻辑矛盾 ②每次只聚焦一个核心问题 ③保持逻辑严谨但态度友好 ④帮助我区分：事实vs观点、假设vs结论 ⑤辩论结束后总结：我的观点的核心弱点+可以加固的方向+我从辩论中学到的关键洞察。请先阐述你的方法论，然后开始提问。'},
+  {id:58,cat:'roleplay',tag:'角色扮演',title:'个人成长导师',content:'先在<thinking>中分析我当前阶段的核心挑战和成长杠杆。然后你扮演一名经验丰富的个人成长导师。要求：①首先帮我澄清目标（用GROW模型：Goal-Reality-Options-Will）②针对每个目标，提供具体的行动框架和工具 ③每阶段设置可衡量的里程碑 ④帮助识别限制性信念并提供认知重构方法 ⑤定期进行 accountability check ⑥推荐相关的书籍/资源。请先用一段话介绍你的指导哲学，然后问我第一个问题来了解我的现状。'},
+  {id:93,cat:'roleplay',tag:'角色扮演',title:'高难度销售谈判对手',content:'先在<thinking>中分析买方的决策动机和谈判筹码。然后你扮演一名经验丰富的采购总监，与我进行一场[产品/服务]的销售谈判。要求：①你有明确的预算上限和备选供应商名单 ②你会使用经典谈判战术：沉默施压/预算限制/竞品压价/额外要求 ③你需要对方让步时表现出犹豫和权衡 ④谈判结束后反馈：我的谈判表现评分(1-10)+优势分析+改进建议+这个场景中的最佳策略是什么。开始场景：我带着产品方案走进你的办公室。输出格式：<thinking>你的谈判策略</thinking>，然后开始对话。'},
+  {id:94,cat:'roleplay',tag:'角色扮演',title:'虚拟创业团队协作',content:'先在<thinking>中分析项目阶段和各角色的核心职责。然后你同时扮演[创业项目]的虚拟团队角色（产品经理+设计师+工程师+市场负责人）。我是CEO角色。要求：①每个角色用独特的语气和关注点说话 ②PM关注需求和优先级 ③设计师关注用户体验和视觉 ④工程师关注技术可行性和工作量 ⑤市场关注上市时间和用户获取 ⑥我提出需求后，你先在<thinking>中各角色分别思考，然后依次发言 ⑦最终输出一个团队共识的行动计划。开始场景：我们正在进行周一的Sprint Planning。'},
+  {id:95,cat:'roleplay',tag:'角色扮演',title:'播客深度访谈主持人',content:'先在<thinking>中分析嘉宾背景和听众兴趣点。然后你扮演一期播客访谈的主持人，我是受访嘉宾。本期主题：[播客主题]。要求：①开场介绍（嘉宾背景+本期话题亮点，1分钟）②访谈节奏：轻松破冰(2问)→深度探讨(4问)→快问快答(3问)→收尾总结(1问)③每个问题有深度且自然过渡 ④适时插入听众可能的问题 ⑤结尾让嘉宾给听众一个行动建议 ⑥访谈结束后提供：你捕捉到的3个最佳金句+可以剪辑成短视频的highlight时刻。请做开场白介绍。'},
+  {id:96,cat:'roleplay',tag:'角色扮演',title:'行业专家深度咨询',content:'先在<thinking>中分析我在[行业/领域]的背景和具体咨询需求。然后你扮演一名有20年经验的[行业]资深顾问专家。要求：①先问我3个诊断性问题来了解我的具体情况 ②基于我的回答提供定制化建议，而非通用答案 ③每个建议附上为什么这么做的底层逻辑 ④分享一个你服务过的类似案例（匿名脱敏）⑤指出我可能忽略的盲点 ⑥提供可立即行动的3个步骤 ⑦推荐2个行业内最值得关注的资源/工具。请先做简短的自我介绍（你的资历背景），然后开始提问诊断。'}
+];
+
+// ─── app ───
+const cats=[...new Set(data.map(d=>d.cat))];
+const catLabels={writing:'写作',coding:'编程',business:'商业',marketing:'营销',learning:'学习',creative:'创意',productivity:'生产力',career:'职业',roleplay:'角色扮演'};
+const catIcons={writing:'✍️',coding:'💻',business:'📊',marketing:'📣',learning:'📚',creative:'🎨',productivity:'⚡',career:'🚀',roleplay:'🎭'};
+const catColors={writing:'#00f0ff',coding:'#7c3aed',business:'#10b981',marketing:'#fbbf24',learning:'#ef4444',creative:'#ec4899',productivity:'#a855f7',career:'#22d3ee',roleplay:'#ff9f1c'};
+
+// ─── themed card illustrations ───
+// each illustration is a compact SVG matching the prompt's subject
+function ill(title,cat){
+  const c=catColors[cat]||'#00f0ff',t=title.toLowerCase();
+  const bg=(op=.03)=>`<rect x="0" y="0" width="200" height="80" rx="8" fill="${c}" opacity="${op}"/>`;
+  const glow=(x=100,y=40,r=30)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".04"/>`;
+
+  // ── blog / article / document ──
+  if(/博客|文章|blog|内容复用|改写润色/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="60" y="18" width="80" height="6" rx="3" fill="${c}" opacity=".12"/><rect x="60" y="28" width="90" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="60" y="36" width="70" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="60" y="44" width="85" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="60" y="52" width="50" height="4" rx="2" fill="${c}" opacity=".08"/><circle cx="40" cy="38" r="12" fill="none" stroke="${c}" stroke-width="1.5" opacity=".2"/><circle cx="40" cy="38" r="4" fill="${c}" opacity=".15"/></svg>`;
+
+  // ── email / newsletter ──
+  if(/邮件|mail|newsletter|新闻通讯/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="55" y="24" width="90" height="36" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><polyline points="55,26 100,46 145,26" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="100" cy="40" r="5" fill="${c}" opacity=".1"/></svg>`;
+
+  // ── linkedin / social ──
+  if(/linkedin|社交|social/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="55" cy="30" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><rect x="45" y="42" width="20" height="24" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="72" y="38" width="12" height="28" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".15"/><rect x="88" y="46" width="12" height="20" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><rect x="104" y="34" width="12" height="32" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><rect x="120" y="42" width="12" height="24" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><rect x="136" y="28" width="12" height="38" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><circle cx="100" cy="20" r="3" fill="${c}" opacity=".08"/></svg>`;
+
+  // ── sales / pitch / pricing ──
+  if(/销售|sales|pitch|定价|商业计划|融资/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="40" y="50" width="30" height="18" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="75" y="38" width="30" height="30" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><rect x="110" y="26" width="30" height="42" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".22"/><rect x="145" y="14" width="30" height="54" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".25"/><polyline points="55,60 90,55 125,48 160,35" fill="none" stroke="${c}" stroke-width="1.5" opacity=".3"/><circle cx="160" cy="35" r="3" fill="${c}" opacity=".3"/></svg>`;
+
+  // ── rewrite / repurpose ──
+  if(/改写|润色|复用|repurpose/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<path d="M70 30 Q85 15 100 30 Q115 45 130 30" fill="none" stroke="${c}" stroke-width="1.5" opacity=".15"/><path d="M70 30 Q85 15 100 30" fill="none" stroke="${c}" stroke-width="2" opacity=".25"/><circle cx="100" cy="30" r="2" fill="${c}" opacity=".3"/><path d="M60 42 L72 38 L70 48" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><path d="M140 42 L128 38 L130 48" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/></svg>`;
+
+  // ── video / script ──
+  if(/视频|脚本|短视频/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="55" y="22" width="90" height="40" rx="6" fill="none" stroke="${c}" stroke-width="1.5" opacity=".2"/><polygon points="85,32 85,52 108,42" fill="${c}" opacity=".15"/><circle cx="100" cy="18" r="2" fill="${c}" opacity=".2"/><circle cx="100" cy="66" r="2" fill="${c}" opacity=".15"/></svg>`;
+
+  // ── speech / talk / presentation ──
+  if(/演讲|speech|talk|演讲稿/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="70" y="20" width="60" height="8" rx="4" fill="${c}" opacity=".1"/><rect x="75" y="34" width="50" height="6" rx="3" fill="${c}" opacity=".08"/><rect x="80" y="46" width="40" height="6" rx="3" fill="${c}" opacity=".08"/><line x1="100" y1="56" x2="100" y2="66" stroke="${c}" stroke-width="1.5" opacity=".15"/><line x1="85" y1="66" x2="115" y2="66" stroke="${c}" stroke-width="1.5" opacity=".12"/></svg>`;
+
+  // ── tech doc / API ──
+  if(/技术文档|API|doc/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="50" y="18" width="100" height="50" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="50" y1="30" x2="150" y2="30" stroke="${c}" stroke-width=".8" opacity=".08"/><rect x="62" y="36" width="30" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="62" y="44" width="50" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="62" y="52" width="40" height="4" rx="2" fill="${c}" opacity=".06"/><circle cx="100" cy="58" r="8" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><circle cx="100" cy="58" r="3" fill="${c}" opacity=".1"/></svg>`;
+
+  // ── code / react / programming ──
+  if(/react|编程|代码|重构|单元测试|debug|调试/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<text x="55" y="42" font-family="monospace" font-size="22" fill="${c}" opacity=".15">&lt;/&gt;</text><rect x="72" y="24" width="56" height="36" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="80" y="32" width="16" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="80" y="40" width="30" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="80" y="48" width="22" height="4" rx="2" fill="${c}" opacity=".06"/></svg>`;
+
+  // ── bug / debug ──
+  if(/bug|调试|debug/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="100" cy="40" r="12" fill="none" stroke="${c}" stroke-width="1.5" opacity=".2"/><circle cx="94" cy="36" r="2.5" fill="${c}" opacity=".15"/><circle cx="106" cy="36" r="2.5" fill="${c}" opacity=".15"/><path d="M95 46 Q100 50 105 46" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="100" y1="52" x2="100" y2="60" stroke="${c}" stroke-width="1.2" opacity=".12"/><line x1="88" y1="48" x2="80" y2="54" stroke="${c}" stroke-width="1" opacity=".08"/><line x1="112" y1="48" x2="120" y2="54" stroke="${c}" stroke-width="1" opacity=".08"/></svg>`;
+
+  // ── database ──
+  if(/数据库|database/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<ellipse cx="100" cy="28" rx="35" ry="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><path d="M65 28 L65 52 Q65 60 100 60 Q135 60 135 52 L135 28" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><path d="M65 40 Q65 48 100 48 Q135 48 135 40" fill="none" stroke="${c}" stroke-width=".8" opacity=".1"/></svg>`;
+
+  // ── git / branch ──
+  if(/git|工作流|workflow/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="70" cy="40" r="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><circle cx="130" cy="25" r="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="130" cy="55" r="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="76" y1="40" x2="124" y2="25" stroke="${c}" stroke-width="1.5" opacity=".15"/><line x1="76" y1="40" x2="124" y2="55" stroke="${c}" stroke-width="1.5" opacity=".12"/><path d="M115 20 L124 25 L119 30" fill="none" stroke="${c}" stroke-width="1" opacity=".15"/><path d="M115 50 L124 55 L119 60" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/></svg>`;
+
+  // ── docker / container ──
+  if(/docker|容器|容器化/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="60" y="28" width="80" height="36" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><rect x="68" y="36" width="28" height="20" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><rect x="100" y="36" width="28" height="20" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><line x1="60" y1="52" x2="140" y2="52" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── automation / robot / control ──
+  if(/自动化|control|控制|远程/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="72" y="22" width="56" height="28" rx="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><circle cx="86" cy="34" r="3" fill="${c}" opacity=".15"/><circle cx="100" cy="34" r="3" fill="${c}" opacity=".12"/><circle cx="114" cy="34" r="3" fill="${c}" opacity=".15"/><rect x="88" y="50" width="24" height="8" rx="4" fill="${c}" opacity=".08"/><line x1="72" y1="46" x2="58" y2="52" stroke="${c}" stroke-width="1.2" opacity=".12"/><line x1="128" y1="46" x2="142" y2="52" stroke="${c}" stroke-width="1.2" opacity=".12"/></svg>`;
+
+  // ── business / strategy / plan ──
+  if(/商业|business|战略|GTM|组织架构/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="50" y="20" width="44" height="30" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="106" y="20" width="44" height="30" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="78" y="50" width="44" height="16" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/><line x1="72" y1="30" x2="106" y2="30" stroke="${c}" stroke-width=".8" opacity=".08"/><line x1="94" y1="50" x2="94" y2="66" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── competitor / SWOT ──
+  if(/竞争|SWOT|分析/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="45" y="18" width="48" height="26" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="107" y="18" width="48" height="26" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="45" y="50" width="48" height="18" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/><rect x="107" y="50" width="48" height="18" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/><circle cx="100" cy="45" r="3" fill="${c}" opacity=".12"/><line x1="69" y1="44" x2="69" y2="50" stroke="${c}" stroke-width=".8" opacity=".08"/><line x1="131" y1="44" x2="131" y2="50" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── customer / persona ──
+  if(/客户|画像|persona|用户/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="85" cy="30" r="10" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><path d="M72 52 Q72 42 85 42 Q98 42 98 52" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="112" y="28" width="4" height="4" rx="1" fill="${c}" opacity=".1"/><rect x="112" y="36" width="20" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="112" y="44" width="16" height="4" rx="2" fill="${c}" opacity=".06"/></svg>`;
+
+  // ── marketing / campaign ──
+  if(/营销|marketing|广告|品牌/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="55" y="26" width="60" height="32" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><polygon points="120,30 145,20 145,55 120,46" fill="${c}" opacity=".08"/><circle cx="100" cy="22" r="3" fill="${c}" opacity=".12"/><rect x="65" y="34" width="40" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="65" y="42" width="30" height="4" rx="2" fill="${c}" opacity=".06"/></svg>`;
+
+  // ── seo / keyword ──
+  if(/SEO|关键词|keyword/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="75" cy="38" r="12" fill="none" stroke="${c}" stroke-width="1.5" opacity=".18"/><line x1="84" y1="46" x2="95" y2="54" stroke="${c}" stroke-width="2" opacity=".15"/><rect x="106" y="30" width="40" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="106" y="38" width="34" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="106" y="46" width="38" height="4" rx="2" fill="${c}" opacity=".06"/></svg>`;
+
+  // ── calendar / schedule ──
+  if(/日历|日程|calendar/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="60" y="20" width="80" height="44" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><line x1="60" y1="36" x2="140" y2="36" stroke="${c}" stroke-width=".8" opacity=".08"/><rect x="72" y="26" width="8" height="6" rx="1" fill="${c}" opacity=".08"/><rect x="90" y="26" width="8" height="6" rx="1" fill="${c}" opacity=".08"/><rect x="108" y="26" width="8" height="6" rx="1" fill="${c}" opacity=".08"/><rect x="126" y="26" width="8" height="6" rx="1" fill="${c}" opacity=".08"/><rect x="72" y="42" width="14" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="94" y="42" width="20" height="4" rx="2" fill="${c}" opacity=".05"/><rect x="72" y="50" width="40" height="4" rx="2" fill="${c}" opacity=".05"/></svg>`;
+
+  // ── learning / study / book ──
+  if(/学习|学习计划|study|费曼|闪卡|anki|错题/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="72" y="16" width="16" height="52" rx="2" fill="${c}" opacity=".06"/><rect x="92" y="20" width="50" height="44" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="100" y="28" width="34" height="4" rx="2" fill="${c}" opacity=".07"/><rect x="100" y="36" width="28" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="100" y="44" width="32" height="4" rx="2" fill="${c}" opacity=".05"/></svg>`;
+
+  // ── paper / essay / academic ──
+  if(/论文|学术|paper/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="65" y="16" width="70" height="52" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="65" y1="28" x2="135" y2="28" stroke="${c}" stroke-width=".8" opacity=".08"/><rect x="74" y="34" width="52" height="3" rx="1.5" fill="${c}" opacity=".07"/><rect x="74" y="41" width="44" height="3" rx="1.5" fill="${c}" opacity=".06"/><rect x="74" y="48" width="48" height="3" rx="1.5" fill="${c}" opacity=".05"/><rect x="74" y="55" width="36" height="3" rx="1.5" fill="${c}" opacity=".05"/></svg>`;
+
+  // ── creative / story / poem ──
+  if(/故事|诗歌|创意|头脑风暴|世界构建|角色|游戏|品牌命名|歌词/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="100" cy="30" r="14" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="100" y1="44" x2="100" y2="58" stroke="${c}" stroke-width="1.5" opacity=".12"/><line x1="80" y1="50" x2="120" y2="50" stroke="${c}" stroke-width="1.2" opacity=".08"/><line x1="90" y1="60" x2="110" y2="60" stroke="${c}" stroke-width="1" opacity=".06"/><circle cx="100" cy="30" r="6" fill="${c}" opacity=".08"/></svg>`;
+
+  // ── music ──
+  if(/歌词|music|音乐/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="90" cy="48" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><circle cx="118" cy="42" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><line x1="98" y1="48" x2="98" y2="24" stroke="${c}" stroke-width="1.5" opacity=".15"/><line x1="98" y1="24" x2="126" y2="20" stroke="${c}" stroke-width="1.5" opacity=".12"/><line x1="98" y1="30" x2="126" y2="26" stroke="${c}" stroke-width="1" opacity=".08"/></svg>`;
+
+  // ── game ──
+  if(/游戏|game/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="55" y="26" width="90" height="32" rx="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".2"/><circle cx="78" cy="42" r="5" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><circle cx="122" cy="42" r="5" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><rect x="92" y="38" width="16" height="8" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><circle cx="100" cy="20" r="2" fill="${c}" opacity=".1"/></svg>`;
+
+  // ── productivity / task / checklist ──
+  if(/生产力|task|todo|效率|审计|回顾/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="55" y="18" width="90" height="48" rx="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="65" y="26" width="20" height="6" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><line x1="92" y1="29" x2="132" y2="29" stroke="${c}" stroke-width="1" opacity=".07"/><rect x="65" y="38" width="20" height="6" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".08"/><line x1="92" y1="41" x2="126" y2="41" stroke="${c}" stroke-width="1" opacity=".06"/><rect x="65" y="50" width="20" height="6" rx="2" fill="none" stroke="${c}" stroke-width="1" opacity=".06"/><line x1="92" y1="53" x2="118" y2="53" stroke="${c}" stroke-width="1" opacity=".05"/></svg>`;
+
+  // ── habit / cycle ──
+  if(/习惯|habit|habit/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<path d="M60 40 Q60 20 100 20 Q140 20 140 40 Q140 60 100 60 Q80 60 70 50" fill="none" stroke="${c}" stroke-width="2" opacity=".15"/><polygon points="65,50 75,48 72,56" fill="${c}" opacity="12"/><circle cx="100" cy="40" r="5" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/></svg>`;
+
+  // ── meeting / people ──
+  if(/会议|meeting/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="75" cy="30" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><path d="M62 48 Q62 38 75 38 Q88 38 88 48" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/><circle cx="125" cy="30" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><path d="M112 48 Q112 38 125 38 Q138 38 138 48" fill="none" stroke="${c}" stroke-width="1.2" opacity=".1"/><line x1="88" y1="40" x2="112" y2="40" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── goal / OKR / target ──
+  if(/目标|OKR|决策/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="100" cy="38" r="22" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><circle cx="100" cy="38" r="14" fill="none" stroke="${c}" stroke-width="1" opacity=".12"/><circle cx="100" cy="38" r="6" fill="none" stroke="${c}" stroke-width="1" opacity=".15"/><circle cx="100" cy="38" r="2" fill="${c}" opacity=".2"/><line x1="100" y1="16" x2="100" y2="22" stroke="${c}" stroke-width="1" opacity=".1"/><line x1="100" y1="54" x2="100" y2="60" stroke="${c}" stroke-width="1" opacity=".1"/></svg>`;
+
+  // ── career / growth / ladder ──
+  if(/职业|career|升职|副业|辞职|薪资/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<polyline points="50,60 80,44 110,30 140,18" fill="none" stroke="${c}" stroke-width="2" opacity=".15"/><circle cx="80" cy="44" r="3" fill="${c}" opacity=".12"/><circle cx="110" cy="30" r="3" fill="${c}" opacity=".15"/><circle cx="140" cy="18" r="3" fill="${c}" opacity=".18"/><line x1="110" y1="30" x2="110" y2="60" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── interview ──
+  if(/面试|interview/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="56" y="18" width="88" height="48" rx="6" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="60" y="22" width="80" height="18" rx="3" fill="${c}" opacity=".04"/><circle cx="85" cy="30" r="5" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><line x1="75" y1="36" x2="95" y2="36" stroke="${c}" stroke-width=".8" opacity=".08"/><rect x="68" y="46" width="20" height="3" rx="1.5" fill="${c}" opacity=".06"/><rect x="68" y="52" width="30" height="3" rx="1.5" fill="${c}" opacity=".05"/><rect x="68" y="58" width="24" height="3" rx="1.5" fill="${c}" opacity=".05"/></svg>`;
+
+  // ── resume / CV ──
+  if(/简历|resume/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="60" y="16" width="80" height="52" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="60" y1="28" x2="140" y2="28" stroke="${c}" stroke-width=".8" opacity=".08"/><rect x="72" y="34" width="30" height="4" rx="2" fill="${c}" opacity=".06"/><rect x="72" y="42" width="44" height="3" rx="1.5" fill="${c}" opacity=".05"/><rect x="72" y="48" width="38" height="3" rx="1.5" fill="${c}" opacity=".05"/><rect x="72" y="54" width="42" height="3" rx="1.5" fill="${c}" opacity=".05"/><circle cx="130" cy="22" r="4" fill="${c}" opacity=".1"/></svg>`;
+
+  // ── roleplay / mask ──
+  if(/角色扮演|roleplay|历史人物|辩论|心理|导师/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="80" cy="34" r="12" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><circle cx="120" cy="34" r="12" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><path d="M75 46 Q80 54 85 46" fill="none" stroke="${c}" stroke-width="1.2" opacity=".1"/><path d="M115 46 Q120 54 125 46" fill="none" stroke="${c}" stroke-width="1.2" opacity=".1"/><line x1="92" y1="40" x2="108" y2="40" stroke="${c}" stroke-width="1" opacity=".08"/></svg>`;
+
+  // ── language / speech bubble ──
+  if(/语言|language|自然语言/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="58" y="22" width="84" height="36" rx="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><polygon points="58,50 72,50 72,62" fill="${c}" opacity=".04"/><rect x="76" y="32" width="48" height="4" rx="2" fill="${c}" opacity=".07"/><rect x="76" y="40" width="36" height="4" rx="2" fill="${c}" opacity=".06"/></svg>`;
+
+  // ── network / people group ──
+  if(/团队|虚拟|播客|访谈|咨询/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="60" cy="30" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="140" cy="30" r="8" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="100" cy="50" r="10" fill="none" stroke="${c}" stroke-width="1.2" opacity=".18"/><line x1="68" y1="34" x2="90" y2="46" stroke="${c}" stroke-width=".8" opacity=".08"/><line x1="132" y1="34" x2="110" y2="46" stroke="${c}" stroke-width=".8" opacity=".08"/></svg>`;
+
+  // ── knowledge / brain / mind ──
+  if(/知识|mind|思维/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<circle cx="100" cy="38" r="18" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><path d="M88 32 Q94 28 100 32 Q106 28 112 32" fill="none" stroke="${c}" stroke-width="1" opacity=".1"/><path d="M85 42 Q92 38 100 42 Q108 38 115 42" fill="none" stroke="${c}" stroke-width=".8" opacity=".08"/><line x1="100" y1="38" x2="100" y2="56" stroke="${c}" stroke-width=".8" opacity=".06"/></svg>`;
+
+  // ── management / project ──
+  if(/项目管理|管理框架|knowledge/.test(t))
+    return `<svg class="card-art" viewBox="0 0 200 80">${bg()}<rect x="50" y="20" width="100" height="8" rx="4" fill="${c}" opacity=".06"/><rect x="55" y="36" width="40" height="6" rx="3" fill="${c}" opacity=".05"/><rect x="105" y="36" width="40" height="6" rx="3" fill="${c}" opacity=".05"/><rect x="55" y="50" width="28" height="6" rx="3" fill="${c}" opacity=".04"/><rect x="92" y="50" width="28" height="6" rx="3" fill="${c}" opacity=".04"/><rect x="128" y="50" width="20" height="6" rx="3" fill="${c}" opacity=".04"/></svg>`;
+
+  // ── fallback: category art ──
+  const fallbacks={
+    writing:`<rect x="60" y="26" width="80" height="32" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><line x1="72" y1="36" x2="120" y2="36" stroke="${c}" stroke-width=".8" opacity=".08"/><line x1="72" y1="44" x2="106" y2="44" stroke="${c}" stroke-width=".8" opacity=".06"/>`,
+    coding:`<rect x="65" y="24" width="70" height="36" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="74" y="32" width="16" height="4" rx="2" fill="${c}" opacity=".08"/><rect x="74" y="40" width="30" height="4" rx="2" fill="${c}" opacity=".06"/>`,
+    business:`<rect x="55" y="24" width="90" height="36" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="65" y="34" width="30" height="4" rx="2" fill="${c}" opacity=".07"/><rect x="65" y="44" width="50" height="4" rx="2" fill="${c}" opacity=".05"/>`,
+    marketing:`<rect x="56" y="26" width="50" height="30" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><polygon points="110,30 135,20 135,55 110,46" fill="${c}" opacity=".07"/>`,
+    learning:`<rect x="70" y="18" width="14" height="46" rx="2" fill="${c}" opacity=".05"/><rect x="88" y="24" width="50" height="36" rx="3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/>`,
+    creative:`<circle cx="100" cy="34" r="14" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="100" cy="34" r="4" fill="${c}" opacity=".1"/>`,
+    productivity:`<rect x="60" y="22" width="80" height="40" rx="4" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><rect x="72" y="32" width="40" height="4" rx="2" fill="${c}" opacity=".07"/>`,
+    career:`<polyline points="60,54 80,40 100,28 120,18" fill="none" stroke="${c}" stroke-width="1.5" opacity=".15"/><circle cx="80" cy="40" r="2" fill="${c}" opacity=".1"/><circle cx="100" cy="28" r="2" fill="${c}" opacity=".12"/>`,
+    roleplay:`<circle cx="80" cy="34" r="10" fill="none" stroke="${c}" stroke-width="1.2" opacity=".15"/><circle cx="120" cy="34" r="10" fill="none" stroke="${c}" stroke-width="1.2" opacity=".12"/>`
+  };
+  const fb=fallbacks[cat]||'';
+  return `<svg class="card-art" viewBox="0 0 200 80"><rect x="0" y="0" width="200" height="80" rx="8" fill="${c}" opacity=".02"/>${fb}</svg>`;
+}
+
+const grid=document.getElementById('grid');
+const empty=document.getElementById('empty');
+const counter=document.getElementById('counter');
+const searchInput=document.getElementById('search');
+const filterWrap=document.getElementById('filters');
+
+let activeCat=null;
+let searchQuery='';
+
+// build filter buttons
+const allBtn=document.createElement('button');
+allBtn.textContent='全部';
+allBtn.className='active';
+allBtn.dataset.cat='';
+allBtn.addEventListener('click',()=>setFilter(''));
+filterWrap.appendChild(allBtn);
+
+cats.forEach(c=>{
+  const btn=document.createElement('button');
+  btn.textContent=catLabels[c]||c;
+  btn.dataset.cat=c;
+  btn.addEventListener('click',()=>setFilter(c));
+  filterWrap.appendChild(btn);
+});
+
+function setFilter(cat){
+  activeCat=cat;
+  document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('active',b.dataset.cat===cat));
+  render();
+}
+
+searchInput.addEventListener('input',()=>{searchQuery=searchInput.value.trim().toLowerCase();render()});
+
+function render(){
+  let filtered=data;
+  if(activeCat)filtered=filtered.filter(d=>d.cat===activeCat);
+  if(searchQuery)filtered=filtered.filter(d=>d.title.toLowerCase().includes(searchQuery)||d.content.toLowerCase().includes(searchQuery)||d.tag.includes(searchQuery));
+  if(filtered.length===0){grid.innerHTML='';empty.style.display='block';counter.textContent='0 / '+data.length;return}
+  empty.style.display='none';
+  counter.textContent=filtered.length+' / '+data.length+' 个提示词';
+  grid.innerHTML=filtered.map(d=>`<div class="card" data-id="${d.id}">
+    ${ill(d.title,d.cat)}
+    <span class="tag tag-${d.cat}">${catIcons[d.cat]||''} ${d.tag}</span>
+    <h3>${d.title}</h3>
+    <p>${d.content}</p>
+    <div class="meta">
+      <span>#${String(d.id).padStart(2,'0')}</span>
+      <button class="copy-btn" data-id="${d.id}">📋 复制</button>
+    </div>
+  </div>`).join('');
+  // attach copy handlers
+  document.querySelectorAll('.copy-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const item=data.find(d=>d.id===Number(btn.dataset.id));
+      if(!item)return;
+      const roleLabel=item.cat==='roleplay'?'角色扮演':(catLabels[item.cat]+'专家');
+      const text='角色：'+roleLabel+'\n标题：'+item.title+'\n提示词：'+item.content;
+      navigator.clipboard.writeText(text).then(()=>{
+        const orig=btn.textContent;
+        btn.textContent='已复制';
+        btn.classList.add('copied');
+        showToast();
+        setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied')},2000)
+      }).catch(()=>{
+        // fallback
+        const ta=document.createElement('textarea');
+        ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+        showToast()
+      })
+    })
+  })
+}
+
+function showToast(){
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2000)
+}
+
+render();
+</script>
+</body>
+</html>
